@@ -6,27 +6,27 @@ Produced by `clean.py`. One row = one listing on one snapshot day ("listing-day"
 |---|---|---|
 | `data/clean/listing_days.csv` | No (git-ignored) | One per listing per snapshot |
 | `data/clean/listings.csv` | No (git-ignored) | One per unique listing |
-| `data/sample/listing_days_sample.csv` | **Yes** | All snapshot rows for 50 randomly chosen listings (seed 4617), de-identified |
+| `data/sample/listing_days_sample.csv` | **Yes** | All snapshot rows for 50 randomly chosen listings (seed 4617), de-identified and coarsened (see below) |
 
 ## `listing_days` (and the sample)
 
 | Field | Type | Meaning |
 |---|---|---|
 | `item_id` | string | eBay item ID. **Full dataset only.** In the sample it is replaced by `listing_id`. |
-| `listing_id` | string | **Sample only.** First 12 hex characters of SHA-256(salt + item_id). Stable within a run; cannot be linked back to an eBay listing without the private salt. |
+| `listing_id` | string | **Sample only.** First 12 hex characters of SHA-256(salt + item_id), where the salt is a secret 32+ character `SAMPLE_SALT` in `.env`. `clean.py` refuses placeholder or short salts. Stable across runs; can't be reversed without the salt. |
 | `snapshot_date` | date | Day the listing was observed as active (America/Denver date of the collection run). |
 | `week_start` | date | Monday of the week containing `snapshot_date`. Weekly analyses group on this. |
 | `model` | string | Canonical model, one of 12 (e.g. `Yamaha R1`). Assigned from the title and required to match the model that was searched. |
 | `cc_class` | string | `600cc` or `1000cc`. GSX-R750 is grouped with 600cc; Panigale V2 (955cc) with 1000cc. |
 | `model_year` | integer, nullable | Model year. From eBay's "Year" item aspect, else the first 4-digit year in the title. Blank if missing or earlier than the model's first US year (e.g. a "1999" RSV4). |
 | `mileage` | integer, nullable | Odometer miles. From eBay's "Mileage" aspect, else parsed from the title ("12,400 miles", "4k mi"). Blank if missing or over 150,000. **Rounded to the nearest 500 in the sample.** |
-| `asking_price` | float (USD) | Fixed "Buy It Now" asking price that day. Not a sale price. |
-| `prev_price` | float (USD), nullable | Same listing's `asking_price` on its previous snapshot. Blank on its first snapshot. |
-| `price_change_pct` | float, nullable | `(asking_price / prev_price − 1) × 100`. |
+| `asking_price` | float (USD) | Fixed "Buy It Now" asking price that day. Not a sale price. **Rounded to the nearest $500 in the sample.** |
+| `prev_price` | float (USD), nullable | Same listing's `asking_price` on its previous snapshot. Blank on its first snapshot. **Rounded to the nearest $500 in the sample.** |
+| `price_change_pct` | float, nullable | `(asking_price / prev_price − 1) × 100`, from exact prices. **Rounded to 1 decimal in the sample.** |
 | `price_cut` | boolean | True if the price fell since the previous snapshot. |
-| `state` | string | Two-letter US state, derived from the first three digits of eBay's masked postal code. The postal code itself is never stored. |
+| `state` | string | Two-letter US state, derived from the first three digits of eBay's masked postal code. The postal code itself is never stored. **Full dataset only** (the sample has `region` only). |
 | `region` | string | Pre-registered group: `snow`, `warm`, `other`, or `unknown`. See `config.py`. |
-| `listed_date` | date | Date the seller created the listing (eBay `itemCreationDate`). |
+| `listed_date` | date | Date the seller created the listing (eBay `itemCreationDate`). **Full dataset only.** |
 | `title` | string | Listing title. **Full dataset only**; used for parsing, never published. |
 
 ## `listings` (one row per listing)

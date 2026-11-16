@@ -1,0 +1,21 @@
+# Secrets
+.env
+
+# Full raw and cleaned data: kept out of the repo (eBay API License, size, privacy).
+# See README > Data > What is not in this repo.
+data/raw/
+data/clean/
+data/logs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Synthetic test fixture (regenerate with tests/make_fixture.py)
+tests/fixtures/
+
+# Local scratch
+test-output/
+.DS_Store

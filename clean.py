@@ -35,6 +35,11 @@ PRICE_MIN, PRICE_MAX = 1_500, 60_000       # below = parts/scams, above = typos
 MILEAGE_MAX = 150_000
 SAMPLE_LISTINGS = 50
 SAMPLE_SEED = 4617
+# Coarsening applied to the published sample so rows can't be matched to a
+# live listing by exact price or odometer reading.
+SAMPLE_PRICE_STEP = 500
+SAMPLE_MILEAGE_STEP = 500
+PLACEHOLDER_SALTS = {"change-me", "changeme", "test", "salt", ""}
 
 # Title patterns that identify each model. The listing is kept only if its
 # title matches the model it was searched for (and no other model).
@@ -218,15 +223,29 @@ def summarize_listings(tidy):
 
 
 def make_sample(tidy, salt):
-    """De-identified sample: hashed IDs, no titles, rounded mileage."""
+    """De-identified sample: hashed IDs, no titles, state or listing date,
+    and coarsened mileage, prices and price changes."""
     rng = np.random.default_rng(SAMPLE_SEED)
     ids = tidy["item_id"].unique()
     chosen = rng.choice(ids, size=min(SAMPLE_LISTINGS, len(ids)), replace=False)
-    s = tidy[tidy["item_id"].isin(chosen)].drop(columns=["title"]).copy()
+    s = (tidy[tidy["item_id"].isin(chosen)]
+         .drop(columns=["title", "state", "listed_date"], errors="ignore").copy())
     s.insert(0, "listing_id", s.pop("item_id").map(
         lambda i: hashlib.sha256(f"{salt}{i}".encode()).hexdigest()[:12]))
-    s["mileage"] = (s["mileage"] / 500).round().astype("Int64") * 500
+    s["mileage"] = (s["mileage"] / SAMPLE_MILEAGE_STEP).round().astype("Int64") * SAMPLE_MILEAGE_STEP
+    for col in ("asking_price", "prev_price"):
+        s[col] = (s[col] / SAMPLE_PRICE_STEP).round() * SAMPLE_PRICE_STEP
+    s["price_change_pct"] = s["price_change_pct"].round(1)
     return s.sort_values(["listing_id", "snapshot_date"])
+
+
+def check_salt(salt):
+    """Refuse a salt anyone could guess: it would make sample IDs reversible."""
+    if salt in PLACEHOLDER_SALTS or len(salt) < 32:
+        raise SystemExit(
+            "SAMPLE_SALT in .env is a placeholder or shorter than 32 characters. "
+            "Hashed sample IDs could be reversed with it. Generate one with:\n"
+            "  python -c \"import secrets; print(secrets.token_hex(32))\"")
 
 
 def write_report(path, steps, tidy, listings, raw):
@@ -270,8 +289,9 @@ def main():
     load_dotenv(ROOT / ".env")
     salt = os.environ.get("SAMPLE_SALT")
     if not salt:
-        salt = secrets.token_hex(16)
+        salt = secrets.token_hex(32)
         print("note: SAMPLE_SALT not set; sample IDs will change each run\n")
+    check_salt(salt)
 
     raw = load_snapshots(args.raw)
     tidy, steps = clean(raw, load_details(args.raw))

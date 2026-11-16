@@ -77,3 +77,13 @@ def test_sample_is_deidentified():
     assert "title" not in sample.columns and "item_id" not in sample.columns
     assert sample["listing_id"].str.len().eq(12).all()
     assert (sample["mileage"].dropna() % 500 == 0).all()
+    assert (sample["asking_price"] % 500 == 0).all()
+    assert "state" not in sample.columns and "listed_date" not in sample.columns
+
+
+def test_placeholder_salt_is_refused():
+    import pytest
+    for weak in ("change-me", "short-salt"):
+        with pytest.raises(SystemExit):
+            clean.check_salt(weak)
+    clean.check_salt("a" * 64)
