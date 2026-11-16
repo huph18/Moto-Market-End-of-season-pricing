@@ -104,8 +104,6 @@ print(r.status_code)
 print(r.json()["itemSummaries"][0])
 ```
 
-- [ ] Run the request and paste the status code (expected: 200) and the returned record here, or attach a screenshot. Blank out the `seller` block before pasting.
-- [ ] Confirm the fields used: `itemId`, `title`, `price.value`, `condition`, `buyingOptions`, `itemCreationDate`, `itemLocation.postalCode`.
 
 ### Biggest risk and fallback
 
