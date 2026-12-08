@@ -114,7 +114,9 @@ class PoliteClient:
 
     # -- auth --------------------------------------------------------------
     def _bearer(self):
-        if self._token and time.monotonic() < self._token_expires - 60:
+        # Wall-clock time: time.monotonic() pauses while a Mac sleeps, but the
+        # eBay token expires on real time, which caused 401s mid-run.
+        if self._token and time.time() < self._token_expires - 60:
             return self._token
         basic = base64.b64encode(
             f"{self.client_id}:{self.client_secret}".encode()).decode()
@@ -127,12 +129,18 @@ class PoliteClient:
         resp.raise_for_status()
         body = resp.json()
         self._token = body["access_token"]
-        self._token_expires = time.monotonic() + int(body.get("expires_in", 7200))
+        self._token_expires = time.time() + int(body.get("expires_in", 7200))
         return self._token
 
     def get(self, url, params=None):
-        resp = self._request("GET", url, params=params,
-                             headers={"Authorization": f"Bearer {self._bearer()}"})
+        for attempt in range(2):
+            resp = self._request("GET", url, params=params,
+                                 headers={"Authorization": f"Bearer {self._bearer()}"})
+            if resp.status_code == 401 and attempt == 0:
+                log.warning("401 on %s; refreshing token and retrying once", url)
+                self._token = None
+                continue
+            break
         resp.raise_for_status()
         return resp.json()
 
