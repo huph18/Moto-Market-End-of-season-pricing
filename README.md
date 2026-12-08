@@ -2,6 +2,8 @@
 
 *INFO 4617 · Huy Phan · CU Boulder*
 
+**Written report:** [`report.md`](report.md) · **Proposal:** [`proposal.md`](proposal.md) · **Analysis:** [`analysis.ipynb`](analysis.ipynb)
+
 ## Research Question
 
 Do asking prices for used sportbikes on eBay Motors drop as riding season ends (late October to mid-December 2026), and is that drop bigger for sellers in snow states than for sellers in warm states? Riders often say "wait until winter, people dump their bikes," but it's rarely checked against real data. This project tests that claim by collecting a daily snapshot of active eBay Motors listings for about 12 popular sportbike models from Oct 27 to Dec 13, 2026, through the official eBay Browse API. I then compare price trends, same-listing price cuts, supply, and time-to-delisting between a pre-registered set of snow states (e.g., CO, MN, MI, NY) and warm states (e.g., FL, AZ, TX, southern CA). I expect snow-state prices to fall roughly 3–8% by mid-December while warm-state prices hold steady; finding no regional difference, or rising prices, would be just as informative.
@@ -19,12 +21,13 @@ Do asking prices for used sportbikes on eBay Motors drop as riding season ends (
 ### Collection
 
 - **Window:** Oct 27 – Dec 13, 2026, one snapshot per day (`collect.py`, run daily by cron)
-- **Snapshots collected (as of Nov 16):** **3**, on Nov 9, Nov 15 and Nov 16. Daily scheduling wasn't running until Nov 16, so Oct 27 – Nov 8 and Nov 10 – 14 were missed. The Nov 16 snapshot was taken 80 minutes after the Nov 15 one and is identical to it (same listings, same prices), so the data holds 2 distinct observations. Missed days are listed in [`output/cleaning_report.txt`](output/cleaning_report.txt) and in `data/logs/runs.csv`.
+- **Snapshots collected (as of Dec 7):** **10** of the 42 planned days so far: Nov 9, Nov 15, Nov 16, and Dec 1–7. Daily scheduling wasn't set up until Nov 9, and the scheduled job didn't run Nov 10–14 or Nov 17–30, so those days are missing. The Nov 16 snapshot was taken 80 minutes after the Nov 15 one. Collection continues through Dec 13. Missed days are listed in [`output/cleaning_report.txt`](output/cleaning_report.txt) and in `data/logs/runs.csv`.
+- **Token bug, fixed Dec 7:** the Dec 3, 5 and 6 runs stopped early with HTTP 401. `collect.py` timed the OAuth token with `time.monotonic()`, which pauses while a Mac sleeps, so a mid-run sleep left it using an expired token. The searches had already finished, so those snapshots are complete; unfinished detail lookups carried over to the next run. The script now uses wall-clock time and refreshes the token once on a 401.
 - **Records:**
-  - Raw listing-days: **320**
-  - Clean listing-days: **295**
-  - Unique eBay listings: **190** (snow **9**, warm **130**, other **51**)
-  - Distinct bikes: **115** (snow **6**, warm **75**, other **34**). Many sellers relist the same bike under a new item ID, so 190 listings are really 115 bikes (see Methods).
+  - Raw listing-days: **1,085**
+  - Clean listing-days: **981**
+  - Unique eBay listings: **379** (snow **14**, warm **272**, other **93**)
+  - Distinct bikes: **150** (snow **7**, warm **97**, other **46**). Many sellers relist the same bike under a new item ID, so 379 listings are really 150 bikes (see Methods).
 - **Polite requests:** a User-Agent naming the project and a contact address; at least 1 second between calls; exponential backoff on HTTP 429/5xx (honoring `Retry-After`); a hard cap of 300 calls per run; detail calls only for listings not seen before.
 
 ### Cleaning
@@ -35,7 +38,15 @@ Do asking prices for used sportbikes on eBay Motors drop as riding season ends (
 
 | Path | What it is |
 |---|---|
+| `report.md` | Written report (about 2,900 words): question, data, methods, findings, limitations, conclusion |
+| `proposal.md` | Original research proposal (Oct 25, 2026) |
 | `analysis.ipynb` | Analysis notebook, saved with its outputs. It runs on the full cleaned data when present, otherwise on the sample |
+| `collect.py` | Daily collector: eBay Browse API calls, rate limiting, backoff, and the privacy whitelist |
+| `clean.py` | Cleaning step: raw snapshots → tidy tables, the de-identified sample, and the cleaning report |
+| `config.py`, `geo.py` | Settings, model list, pre-registered region definitions, and postal-code → state lookup |
+| `diagnose.py` | Checks which search filter shrinks the listing counts |
+| `run_daily.sh` | Wrapper that cron calls once a day |
+| `tests/` | Offline tests on a synthetic fixture (no eBay account needed) |
 | `figures/` | Figures written by the notebook |
 | `data/sample/listing_days_sample.csv` | De-identified sample: every snapshot row for 50 randomly chosen listings (seed 4617), coarsened as described below |
 | `data/DATA_DICTIONARY.md` | Each field, its type, and its meaning; the region definitions; the cleaning rules |
@@ -71,56 +82,59 @@ All analysis is in [`analysis.ipynb`](analysis.ipynb). It reads `data/clean/list
 
 **Deviations from proposal:**
 - Raw snapshots are stored as compressed JSON Lines files rather than in PostgreSQL. Anyone can reproduce the pipeline without setting up a database.
-- **Period = snapshot date, not week, for now.** Nov 9 and Nov 15 fall in the same week (Monday to Sunday), so grouping by week would merge them. The notebook switches to weekly grouping automatically once there are 3+ weeks of data.
+- **Period = week.** The notebook groups by snapshot date while there are fewer than 3 weeks of data and switches to weeks automatically after that. With data now spanning four weeks, periods are the weeks starting Nov 9, Nov 16, Nov 30 and Dec 7.
 - **Price cuts and delisting are measured per bike, not per eBay listing**, for the relisting reason above. The pipeline's `price_cut` column (item-ID based) is kept but is not used for findings.
 - The model-adjusted price and the same-bike DiD were not in the proposal. Both were added because the regions' model mixes differ and because most bikes appear on more than one snapshot.
 
 **Limitations:**
-- **Only 3 of the 21 days so far have been collected** (48 planned in total), and two of them (Nov 15 and 16) are 80 minutes apart. The 13 days before Nov 9 can't be recovered, because the API returns only active listings. Everything below is preliminary.
-- **Very few snow-state bikes (6).** The region comparison the question depends on has almost no power yet. Supply is also concentrated: Florida alone has 65 of the 115 bikes, and the top 5 states have 85%. "Warm" is mostly "Florida."
-- **The API shows a small slice of the market.** It returns roughly 100 fixed-price listings per day across all 12 models, and none for the Aprilia RSV4. `diagnose.py` checks which search filter shrinks the counts. That check hasn't been run yet.
+- **Only 10 of the 42 days through Dec 7 have been collected** (48 planned in total). Nothing before Nov 9 and nothing from Nov 17 to 30 exists, and those days can't be recovered, because the API returns only active listings. There is no late-October baseline.
+- **Very few snow-state bikes (7).** The region comparison the question depends on has almost no power, and the same-bike comparison rests on 2 snow bikes. Supply is also concentrated: Florida alone has 85 of the 150 bikes, and the top 5 states have 86%. "Warm" is mostly "Florida."
+- **The API shows a small slice of the market.** It returns roughly 100 clean fixed-price listings per day across all 12 models, far below the proposal's 1,500–3,000 estimate. The Aprilia RSV4 search returns one listing, titled "Aprillia," which the title filter drops.
 - **The bike fingerprint is a heuristic.** It would wrongly merge two identical bikes with the same odometer reading in the same state. It would split one bike whose seller corrected the mileage. Neither case was detected in the current data, but neither can be ruled out.
 - **Asking price ≠ sale price**, and "no longer listed" ≠ sold.
 - Seller identity is never stored (privacy design), so dealers can't be separated from private sellers. Several patterns below look like dealer behavior, but that can't be confirmed.
-- The notebook was run on Python 3.9.6, not the 3.10+ that How to Reproduce asks for. It ran without errors.
 
 ## Findings
 
-*Preliminary: 3 snapshots (Nov 9, 15 and 16; the last two are identical), 295 listing-days, 115 distinct bikes. Every number comes from the executed `analysis.ipynb`.*
+*10 snapshots (Nov 9 – Dec 7), 981 listing-days, 150 distinct bikes. Every number comes from the executed `analysis.ipynb`. The full write-up is in [`report.md`](report.md).*
 
-**1. Most bikes are still for sale a week later, but almost all of them are relisted.** Of the 101 listings on Nov 9, only 8 (8%) were still up under the same item ID on Nov 16. Matched by bike, 83 (82%) were still for sale, and 75 of those 83 had a new item ID. Listings were a median of 3 days old when observed. This changes how the study has to measure "price cuts" and "time until delisting": the item-ID view shows 0 price cuts and 92% "delisting," and both are artifacts of relisting.
+**1. Sellers relist constantly.** Of the 101 listings on Nov 9, only 1 was still up under the same item ID on Dec 7. Matched by bike, 63 (62%) were still for sale, and 62 of them were on a new listing. Listings were typically 2–3 days old when observed. Measured by item ID, the data would show almost no price cuts and near-total "delisting," and both are artifacts of relisting.
 
-**2. Asking prices for the same bike are being trimmed, by small amounts.** 41 of the 83 repeat bikes had a lower price on Nov 15 than on Nov 9.
+**2. The same bikes got cheaper, by small amounts.** 49 of the 63 bikes seen on both Nov 9 and Dec 7 had at least one price cut, with a median cut of $300.
 
-| Region | Repeat bikes | Cut | Median change | Mean change |
+| Region | Repeat bikes | Any cut | Median change | Mean change |
 |---|---|---|---|---|
-| Snow | 4 | 0 | 0.0% | 0.0% |
-| Warm | 56 | 30 (54%) | −0.2% | −0.5% |
-| Other | 23 | 11 (48%) | 0.0% | −2.6% |
+| Snow | 2 | 0 | 0.0% | 0.0% |
+| Warm | 44 | 40 | −2.2% | −2.8% |
+| Other | 17 | 9 | −3.6% | −3.5% |
 
-Warm-state cuts are mostly about $100, roughly 1%, applied at relisting. Cuts in "other" states are fewer but larger, about $500, or 4–7%. The proposal predicted bigger cuts in snow states. So far the 4 snow-state repeat bikes show no cuts at all: snow − warm median change = +0.23 points, 95% CI [0.00, +0.73]. Four bikes are far too few to draw any conclusion from that.
+The notebook's same-bike snow − warm difference (+2.2 points, CI [+1.8, +2.6]) isn't meaningful: both snow bikes are at exactly 0%, so the bootstrap interval only reflects uncertainty in the warm group.
 
 ![Same-bike asking price change by region](figures/fig2_same_bike_price_change.png)
 
-*Figure 2. Each dot is one bike listed on both Nov 9 and Nov 16, matched by model, year, mileage and state, because 75 of 83 were relisted under a new eBay ID. 41 were cut, by a median of $100.*
+*Figure 2. Each dot is one bike listed on both Nov 9 and Dec 7, matched by model, year, mileage and state; 62 of 63 were relisted under a new eBay ID.*
 
-**3. No regional price drop is visible yet.** Median asking prices barely moved: snow $11,599 → $11,599 and warm $12,243 → $11,795. Most of the warm-state change comes from a different mix of bikes, not from cuts. On the model-adjusted scale, the snow − warm DiD is +1.0 points, 95% CI [−46.5, +48.6]: no information yet with 5 snow listings per snapshot. The regression gives the same answer:
-- Snow × Nov 16 interaction: −1.4%, 95% CI [−8.4, +6.1], p = 0.70.
-- Snow bikes vs. warm bikes on Nov 9: −4.5%, 95% CI [−10.3, +1.6], p = 0.15, after controlling for model, year and mileage.
-- Each newer model year adds about 4.7% to the asking price (p < 0.001). The model explains 78% of the variance (R² = 0.78).
+**3. No reliable regional difference.** Model-adjusted medians moved from −5.2% to −11.8% in snow states (n = 10 → 3) and from +6.3% to +3.0% in warm states (n = 131 → 67). The snow − warm DiD is −3.2 points, in the predicted direction, but the 95% CI is [−24.0, +32.0]. The regression agrees:
+- Snow × week of Dec 7: −11.1%, 95% CI [−29.8, +12.7], p = 0.33.
+- Snow vs. warm in the first week: −5.1%, 95% CI [−11.1, +1.3], p = 0.11.
+- Each newer model year adds about 4.4% to the asking price (p < 0.001). R² = 0.79.
 
-![Model-adjusted asking price by region and snapshot](figures/fig1_price_by_region.png)
+![Model-adjusted asking price by region and week](figures/fig1_price_by_region.png)
 
-*Figure 1. Each dot is one active eBay Motors listing, and black bars are region medians. With only 6 snow-state bikes across 3 snapshots, the regional gap is not yet distinguishable from noise.*
+*Figure 1. Each dot is one active listing; black bars are region medians. With only 7 snow-state bikes, the regional gap is not distinguishable from noise.*
 
-**What this means so far.** The data can't yet answer the main question, whether snow-state prices fall more by mid-December. That needs daily snapshots through Dec 13 and more snow-state listings. It does answer part of the method question. Sellers *are* cutting asking prices in mid-November, mostly in small steps at relisting. Any test of the "winter dump" claim therefore has to follow bikes, not eBay listings.
+**What this means.** Sellers do trim asking prices in late fall, by about 2% at relisting, but the data can't show whether that happens more in snow states. Any test of the "winter dump" claim on eBay has to follow bikes, not listings.
+
+## AI Use
+
+I used Claude (Anthropic) as an assistant. In the final week it reran the cleaning and analysis on all snapshots, found and fixed the OAuth token bug in `collect.py`, updated this README's numbers, and drafted `report.md` from my proposal and the notebook output. I chose the question, set up the eBay developer app, fixed the region definitions before collecting data, and reviewed every change. All numbers were checked against the executed notebook.
 
 ## How to Reproduce
 
 1. **Clone the repo and install dependencies** (Python 3.10+)
    ```bash
-   git clone <repo-url>
-   cd moto-market-research
+   git clone https://github.com/huph18/Moto-Market-End-of-season-pricing.git
+   cd Moto-Market-End-of-season-pricing
    python -m venv .venv && source .venv/bin/activate
    pip install -r requirements.txt
    ```
@@ -133,7 +147,7 @@ Warm-state cuts are mostly about $100, roughly 1%, applied at relisting. Cuts in
 4. **Collect daily.** Run once by hand, then schedule it:
    ```bash
    python collect.py
-   # cron: 17 6 * * *  /path/to/moto-market-research/run_daily.sh
+   # cron: 17 6 * * *  /path/to/Moto-Market-End-of-season-pricing/run_daily.sh
    ```
    `run_daily.sh` runs `collect.py` from the repo's `.venv` and appends its output to `data/logs/cron.log`. On macOS, cron needs Full Disk Access to reach folders like Desktop or Documents. Cron also skips runs while the Mac is asleep, and a skipped day can't be collected afterward.
 5. **Clean.** This writes `data/clean/`, `data/sample/`, and `output/cleaning_report.txt`:
