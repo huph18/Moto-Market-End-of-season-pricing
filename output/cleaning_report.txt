@@ -2,40 +2,40 @@ CLEANING REPORT
 ============================================================
 
 Row counts by step (listing-days):
-        320  raw listing-days loaded
-        320  after removing duplicate listing-days   (-0)
-        320  after keeping US listings priced in USD   (-0)
-        320  after dropping auction-only listings (bid, not asking price)   (-0)
-        320  after dropping non-rideable listings (parts bikes, salvage, toys)   (-0)
-        295  after requiring title to match the searched model   (-25)
-        295  after keeping prices $1,500-$60,000   (-0)
+      1,085  raw listing-days loaded
+      1,085  after removing duplicate listing-days   (-0)
+      1,085  after keeping US listings priced in USD   (-0)
+      1,085  after dropping auction-only listings (bid, not asking price)   (-0)
+      1,085  after dropping non-rideable listings (parts bikes, salvage, toys)   (-0)
+        988  after requiring title to match the searched model   (-97)
+        981  after keeping prices $1,500-$60,000   (-7)
 
-Snapshots:            3 (2026-11-09 to 2026-11-16)
-Missing snapshot days: 2026-11-10, 2026-11-11, 2026-11-12, 2026-11-13, 2026-11-14
-Unique listings:      190
-Listing-days:         295
+Snapshots:            10 (2026-11-09 to 2026-12-07)
+Missing snapshot days: 2026-11-10, 2026-11-11, 2026-11-12, 2026-11-13, 2026-11-14, 2026-11-17, 2026-11-18, 2026-11-19, 2026-11-20, 2026-11-21, 2026-11-22, 2026-11-23, 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27, 2026-11-28, 2026-11-29, 2026-11-30
+Unique listings:      379
+Listing-days:         981
 Model year known:     100% of listing-days
 Mileage known:        100% of listing-days
-Listing-days with a price cut: 0
+Listing-days with a price cut: 4
 
 Unique listings by region:
 region
-warm     130
-other     51
-snow       9
+warm     272
+other     93
+snow      14
 
 Unique listings by model and region:
 region              other  snow  warm  All
 model                                     
-BMW S1000RR             5     1    19   25
-Ducati Panigale V2      3     0     6    9
-Honda CBR1000RR         8     0     7   15
-Honda CBR600RR          4     0    11   15
-Kawasaki ZX-10R         1     0     2    3
-Kawasaki ZX-6R          1     0    10   11
-Suzuki GSX-R600         7     1    16   24
-Suzuki GSX-R750         9     1     1   11
-Yamaha R1               8     0    19   27
-Yamaha R6               2     4    34   40
-Yamaha R7               3     2     5   10
-All                    51     9   130  190
+BMW S1000RR            14     1    45   60
+Ducati Panigale V2      5     0    14   19
+Honda CBR1000RR        16     0    17   33
+Honda CBR600RR          6     0    22   28
+Kawasaki ZX-10R         2     0     4    6
+Kawasaki ZX-6R          3     1    20   24
+Suzuki GSX-R600        14     1    31   46
+Suzuki GSX-R750        13     1     6   20
+Yamaha R1              14     0    39   53
+Yamaha R6               3     6    61   70
+Yamaha R7               3     4    13   20
+All                    93    14   272  379
