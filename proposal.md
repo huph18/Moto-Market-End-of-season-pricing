@@ -24,11 +24,11 @@ I will be using the official eBay Browse API, which I already have set up for Mo
 
 ### Source
 
-The main endpoint is the search endpoint, `GET https://api.ebay.com/buy/browse/v1/item_summary/search`, which returns active listings that match a keyword and category. For details like model year and mileage, I will use the item endpoint, `GET https://api.ebay.com/buy/browse/v1/item/{item_id}`. Every request includes the header `X-EBAY-C-MARKETPLACE-ID: EBAY_MOTORS_US` and is filtered to the Motorcycles category (category ID 6024, which I still need to confirm against eBay's category tree). The documentation is here: [eBay Browse API overview](https://developer.ebay.com/api-docs/buy/browse/overview.html).
+The main endpoint is the search endpoint, `GET https://api.ebay.com/buy/browse/v1/item_summary/search`, which returns active listings that match a keyword and category. For details like model year and mileage, I will use the item endpoint, `GET https://api.ebay.com/buy/browse/v1/item/{item_id}`. Every request includes the header `X-EBAY-C-MARKETPLACE-ID: EBAY_MOTORS_US` and is filtered to the Motorcycles category (category ID 6024, confirmed against eBay's category tree). The documentation is here: [eBay Browse API overview](https://developer.ebay.com/api-docs/buy/browse/overview.html).
 
 ### How I will get it
 
-I am collecting the data through eBay's documented REST API, not by scraping their website. I log in using the OAuth2 client-credentials flow with my own registered eBay developer app, and a scheduled Python script will grab one snapshot every day. The methods I am using come from the course chapters on **APIs and authentication** and on **collecting data over time**. *(Chapter numbers to be filled in.)*
+I am collecting the data through eBay's documented REST API, not by scraping their website. I log in using the OAuth2 client-credentials flow with my own registered eBay developer app, and a scheduled Python script will grab one snapshot every day. The methods I am using come from the course chapters on APIs and authentication** and on collecting data over time.
 
 ### Scope
 
@@ -59,7 +59,7 @@ I believe this collection is allowed, since everything goes through eBay's offic
 
 ### Terms of service and robots.txt
 
-eBay's robots.txt blocks most automated crawling of its listing pages. That is exactly why I am not scraping eBay's website at all and am only using the API. Using the API is covered by the [eBay API License Agreement](https://developer.ebay.com/join/api-license-agreement) and the Browse API's call limits. *Before submitting: confirm what the agreement says about how long API data can be stored and how eBay content can be displayed, and summarize it here in one or two sentences.*
+eBay's robots.txt blocks most automated crawling of its listing pages. That is exactly why I am not scraping eBay's website at all and am only using the API. Using the API is covered by the [eBay API License Agreement](https://developer.ebay.com/join/api-license-agreement) and the Browse API's call limits. The agreement lets me keep copies of API data only as long as I need them, requires deleting data for listings that are no longer public, and restricts deriving and redistributing pricing data (§3.1(b), §8.1, §9.3). So I will delete the raw data after the analysis and publish only aggregates.
 
 This is an academic, non-commercial project, and the only things I will publish are aggregate numbers like medians, counts, and regression results. I won't republish any listing text, photos, or individual listings.
 
@@ -97,7 +97,7 @@ r = requests.get(
     headers={
         "Authorization": f"Bearer {token}",
         "X-EBAY-C-MARKETPLACE-ID": "EBAY_MOTORS_US",
-        "User-Agent": "MotoMarket-research (CU Boulder; <your email>)",
+        "User-Agent": f"MotoMarket-research/1.0 (CU Boulder INFO 4617; {contact_email})",
     },
 )
 print(r.status_code)
