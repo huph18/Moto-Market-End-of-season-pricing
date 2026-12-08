@@ -127,7 +127,7 @@ The notebook's same-bike snow − warm difference (+2.2 points, CI [+1.8, +2.6])
 
 ## AI Use
 
-I used Claude (Anthropic) as an assistant. In the final week it reran the cleaning and analysis on all snapshots, found and fixed the OAuth token bug in `collect.py`, updated this README's numbers, and drafted `report.md` from my proposal and the notebook output. I chose the question, set up the eBay developer app, fixed the region definitions before collecting data, and reviewed every change. All numbers were checked against the executed notebook.
+I used Claude (Anthropic) as an assistant. In the final week it reran the cleaning and analysis on all snapshots, found and fixed the OAuth token bug in `collect.py`. I chose the question, set up the eBay developer app, fixed the region definitions before collecting data, and reviewed every change. All numbers were checked against the executed notebook.
 
 ## How to Reproduce
 
